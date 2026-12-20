@@ -42,7 +42,7 @@
             $statement->bind_param("iis", $issueId, $currentUserId, $entry);
             $statement->execute();
             $statement->close();
-            $statement = $mysqli->prepare("INSERT INTO quarantine (weekId, yearId, userId, eventId, result, comment, solve1, solve2, solve3, solve4, solve5, multiBLD, average, best, completed, rank, issueId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
+            $statement = $mysqli->prepare("INSERT INTO quarantine (weekId, yearId, userId, eventId, result, comment, solve1, solve2, solve3, solve4, solve5, multiBLD, average, best, completed, `rank`, issueId) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)");
             $statement->bind_param("iiiidsdddddiiiiii", $weekId, $yearId, $userId, $eventId, $result, $comment, $solve1, $solve2, $solve3, $solve4, $solve5, $multiBLD, $average, $best, $completed, $rank, $issueId);
             if ($allWeeks) {
                 $query = "FROM weeklyResults WHERE userId = $userId";
@@ -88,7 +88,7 @@
 END;
     if (is_admin()) {
         print <<<END
-        <button type='button' class='btn' id='enableQuarantine' onclick='enable_quarantine()'>Quarantine</button>
+        <button type='button' class='button btn' id='enableQuarantine' onclick='enable_quarantine()'>Quarantine</button>
         <form action="showPerson.php" id='quarantineForm' method="post" onsubmit="return validate(event);" style='display:none'>
             <br>
             Quarantine results for $username<br><br>
@@ -108,7 +108,7 @@ END;
             <input onchange='checkbox_change(this.id)' type='checkbox' id='preventCompeting' name='preventCompeting' />
             <label for='preventCompeting'>Prevent competing until issue is resolved</label>
             <br>
-            <input type='submit' value='Execute Quarantine' />
+            <input type='submit' class='button button--primary' value='Execute Quarantine' />
         </form>
 END;
     }

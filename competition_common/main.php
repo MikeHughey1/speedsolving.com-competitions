@@ -352,6 +352,30 @@
                 continue;
             }
 
+            // Backfill missing solve indices from the existing DB row (if present), but only when needed.
+            // This avoids extra queries in the common case, while preventing recomputing best/average/result
+            // from a sparse $solves array when the POST payload is missing one or more inputs.
+            if ($eventId != 13 && !(is_fewest_moves($eventId) && $eventId != 32)) {
+                $missingSolve = false;
+                for ($i = 1; $i <= $solveCount; ++$i) {
+                    if (!isset($solves[$i])) {
+                        $missingSolve = true;
+                        break;
+                    }
+                }
+                if ($missingSolve) {
+                    $existing = $mysqli->query("SELECT solve1, solve2, solve3, solve4, solve5 FROM weeklyResults WHERE weekId='$weekNo' AND yearId='$yearNo' AND userId='$userId' AND eventId='$eventId'");
+                    if ($existing && $existing->num_rows > 0) {
+                        $existingRow = $existing->fetch_assoc();
+                        for ($i = 1; $i <= $solveCount; ++$i) {
+                            if (!isset($solves[$i])) {
+                                $solves[$i] = $existingRow['solve'.$i];
+                            }
+                        }
+                    }
+                }
+            }
+
             if (is_fewest_moves($eventId) && $eventId != 32) {
                 // Preprocessor for fewest moves to calculate results and verify solves
                 $explodeScrambles = explode("<br />",get_scramble_text($eventId, $weekNo, $yearNo));
@@ -432,7 +456,6 @@
                 }
                 $best = get_best_result($solveCount, $solves);
                 if ($completedSolves >= $solveCount - 1) {
-                    // check if first time is DNS, then delete row
                     $resMax = max($solves);
                     $resMin = $best;
                     $result = (array_sum($solves) - $resMin - $resMax) / 3; // avg5
@@ -441,7 +464,11 @@
                     $result = 8888;
                     $average = PHP_INT_MAX;
                 }
-            } elseif ($solveCount == 3) {
+                if (!is_average_event($eventId, $yearNo)) {
+                    // For events without averages, use best of 5 as result
+                    $result = $best;
+                }
+        } elseif ($solveCount == 3) {
                 $completedSolves = 0;
                 // count if we should calculate avg
                 foreach ($solves as $solve) {
@@ -561,6 +588,7 @@
             
             // HAZ DELETE SKILLS!
             if ($solves[1] == "DNS" || ((($solves[1] < 0.4) && $solves[1] != "DNF") && (!is_fewest_moves($eventId))) || $solves[1] == 9999) {
+                // check if first time is DNS, then delete row
                 $mysqli->query("DELETE FROM weeklyResults WHERE weekId='$weekNo' AND yearId='$yearNo' AND userId='$userId' AND eventId='$eventId'");
                 $mysqli->query("DELETE FROM weeklyFmcSolves WHERE yearId='$yearNo' AND weekId='$weekNo' AND userId='$userId' AND eventId='$eventId'");
             }
@@ -583,9 +611,9 @@
         
         // Redirect to index.php so it will refresh without POST - this fixes the menus for the Forum.
         if ($defaultManualEntry) {
-            header("Location: index.php?side=weeklySubmit&fmcResultInfo=$fmcResultString");
+            header("Location: index.php?side=weeklySubmit&fmcResultInfo=$fmcResultString&saved=1");
         } else {
-            header("Location: index.php?fmcResultInfo=$fmcResultString");
+            header("Location: index.php?fmcResultInfo=$fmcResultString&saved=1");
         }
         exit;
     }
@@ -678,7 +706,7 @@
     } elseif ($site=="showUsers") {
         $side="userList.php";
     } elseif ($showRecords > 0) {
-        $side = "showPersonalRecords.php";
+        $side = "personalRecords.php"; // was showPersonalRecords.php, which never existed here (warning + blank page for index.php?showRecords=N links)
     } elseif($site=='resetPassword') {
         if (is_admin()) {$side="resetPassword.php";} else {echo "YOU DON'T HAVE ACCESS!"; $side="forside.php";}
     } elseif ($site=='changeName') {
@@ -695,6 +723,22 @@
         echo "</div>";
     }
     
+    // Community plan E6 (2026-10-20): after a submission, point the competitor at the week's forum thread and their progression log.
+    if (filter_input(INPUT_GET, 'saved', FILTER_VALIDATE_INT) && isset($currentUserId)) {
+        $savedWeekTitle = sprintf('Weekly Competition %d-%02d', get_current_year(), get_current_week());
+        $savedThreadId = 0;
+        try {
+            if (class_exists('XF', false)) {
+                $savedThreadId = (int) \XF::db()->fetchOne("SELECT thread_id FROM xf_thread WHERE node_id = 17 AND title = ? ORDER BY post_date DESC LIMIT 1", [$savedWeekTitle]);
+            }
+        } catch (\Throwable $e) { $savedThreadId = 0; }
+        $savedThreadUrl = $savedThreadId ? "https://www.speedsolving.com/threads/{$savedThreadId}/" : "https://www.speedsolving.com/forums/forum-competitions.17/";
+        echo "<div class='centerText' style='margin:12px auto;max-width:720px;padding:10px 14px;border:1px solid #b7d4ea;background:#eef6fc;border-radius:6px'>"
+            . "<b>Result saved.</b> How did it go? <a href='" . htmlspecialchars($savedThreadUrl) . "'>Tell the thread</a> &middot; "
+            . "<a href='https://www.speedsolving.com/forums/cubing-progression.73/'>log it in your progression thread</a> &middot; "
+            . "<a href='index.php?side=weeklySubmit'>enter another event</a></div>";
+    }
+
     // Handle welcome messages for new logins to the Forum-integrated version
     if (isset($personInfo['newInitialUser'])) {
         print <<<EOD
@@ -738,22 +782,24 @@ EOD;
 EOD;
         unset($personInfo['oldReturnUser']);
     }
-    
-    $result = $mysqli->query("SELECT * FROM issue WHERE userId = $currentUserId AND (status = 'resolve' OR status = 'disable')");
-    if ($result && $result->num_rows > 0) {
-        // Transfer to new page to collect issue entry from user if still awaiting one. Otherwise output this message to let the user know
-        // they must wait for a response before they are allowed to compete again.
-        // For now, as a temporary measure, just output the discussion so far along with a message that it needs resolving by contacting me.
-        $row = $result->fetch_array();
-        $issue = $row['issueId'];
-        $entry = $mysqli->query("SELECT * FROM discussion WHERE issueId = $issue");
-        $text = "The following issue is still not resolved. A moderator must consider your response and be sufficiently satisfied to resolve the issue in order for you to compete again:<br><br>";
-        while ($row2 = $entry->fetch_array()) {
-            $text .= $row2['entry']."<br><br>";
+
+    if (isset($currentUserId)) {
+        $result = $mysqli->query("SELECT * FROM issue WHERE userId = $currentUserId AND (status = 'resolve' OR status = 'disable')");
+        if ($result && $result->num_rows > 0) {
+            // Transfer to new page to collect issue entry from user if still awaiting one. Otherwise output this message to let the user know
+            // they must wait for a response before they are allowed to compete again.
+            // For now, as a temporary measure, just output the discussion so far along with a message that it needs resolving by contacting me.
+            $row = $result->fetch_array();
+            $issue = $row['issueId'];
+            $entry = $mysqli->query("SELECT * FROM discussion WHERE issueId = $issue");
+            $text = "The following issue is still not resolved. A moderator must consider your response and be sufficiently satisfied to resolve the issue in order for you to compete again:<br><br>";
+            while ($row2 = $entry->fetch_array()) {
+                $text .= $row2['entry']."<br><br>";
+            }
+            $text .= "Please contact Mike Hughey via Speedsolving.com to resolve the issue.";
+            echo "<h1>$text</h1>";
+            sync\XF::render(array('content' => ob_get_clean()));
+            exit;
         }
-        $text .= "Please contact Mike Hughey via Speedsolving.com to resolve the issue.";
-        echo "<h1>$text</h1>";
-        sync\XF::render(array('content' => ob_get_clean()));
-        exit;
     }
 ?>

@@ -8,7 +8,7 @@ Firstname: <input class='input-cp' type="text" name="firstName" />
 Lastname: <input class='input-cp' type="text" name="lastName" />
 Email: <input class='input-cp' type="text" name="email" />
 <input type="hidden" value="addUser.php" name="update" /><br>
-<input type="submit" value="Submit Account Request" id="submitButton" />
+<input type="submit" class="button button--primary" value="Submit Account Request" id="submitButton" />
 </form>
 </div>
 <script>

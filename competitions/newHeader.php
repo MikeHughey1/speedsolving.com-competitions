@@ -2,6 +2,20 @@
 <html lang='en-us' class='full-height'>
 <head>
 <title>Weekly Competition <?php print get_competition_name($weekNo, $yearNo); ?> (speedsolving.com)</title>
+<?php
+    // SEO: see the matching block in statsHeader.php. This legacy app duplicates
+    // /competition/, so point search engines at the maintained copy. Guarded on
+    // the target existing so we never canonicalise to a 404.
+    $ssCanonicalScript = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $ssCanonicalQuery  = empty($_SERVER['QUERY_STRING']) ? '' : '?' . $_SERVER['QUERY_STRING'];
+    if ($ssCanonicalScript !== '' && is_file(__DIR__ . '/../competition/' . $ssCanonicalScript)) {
+        echo '<link rel="canonical" href="https://www.speedsolving.com/competition/'
+            . htmlspecialchars($ssCanonicalScript . $ssCanonicalQuery, ENT_QUOTES, 'UTF-8')
+            . '" />' . "\n";
+    } else {
+        echo '<meta name="robots" content="noindex,follow" />' . "\n";
+    }
+?>
 <meta name='viewport' content='width=device-width, initial-scale=1'>
 <meta charset="UTF-8">
 <link rel='stylesheet' href='../competition_common/style.css?version=1.8.9' type='text/css' />

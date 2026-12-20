@@ -96,6 +96,11 @@ class XF {
 
 		\XF::start(__XF__);
 		$app = \XF::setupApp('XF\Pub\App');
+		// 2026-10-18: this wrapper reports every competition page to XenForo as "/index.php",
+		// so XenForo's guest page cache stored all of them under one key and served one stale
+		// week (e.g. 2019-30) to every logged-out visitor. Opt the competition out of that cache.
+		// Revert: git checkout -- competition/sync/XF.php (or ~/backups/pagecache-competition-2026-10-18/).
+		\XF\Pub\App::$allowPageCache = false;
 		$app->start();
 
 		return $app;
@@ -119,8 +124,13 @@ class XF {
 		if (isset($title))
 			define('SCRIPT_PAGE_TITLE', $title);
 
-		if (isset($content) && !empty($content))
+		if (isset($content) && !empty($content)) {
+			// Community plan D9 (2026-10-20): competition pages render inside a XenForo block so they
+			// share the forum's look. Revert: git checkout 8378963 -- competition/sync/XF.php
+			$sideClass = (isset($GLOBALS['side']) && in_array($GLOBALS['side'], ['timer', 'timer.php'], true)) ? ' ss-comp--timer' : '';
+			$content = '<div class="block"><div class="block-container ss-comp' . $sideClass . '"><div class="block-body">' . $content . '</div></div></div>';
 			define('SCRIPT_PAGE_CONTENT', $content);
+		}
 
 		define('SCRIPT_PAGE_NAVIGATION_ID', 'competition');
 		define('SCRIPT_PAGE_BREADCRUMBS', false);

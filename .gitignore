@@ -8,7 +8,16 @@
 /competition/scrambler/databaseTest.php
 /competition/scrambler/error_log
 /competition/scrambler/forum.sql
-/competition/scrambler/index.php
 /competitions/error_log
 /competitions/newconnect.php
 /competitions/changeName.php
+
+# Database dumps, logs, and quota files must stay off GitHub.
+*.sql
+*.sql.zip
+error_log
+**/error_log
+.ftpquota
+**/.ftpquota
+/competitions/results/*.zip
+/competitions/results/*.sql

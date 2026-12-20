@@ -1,8 +1,5 @@
 <div class='rules-panel'>
-These weekly competitions are sponsored by <a href="http://www.thecubicle.com">TheCubicle</a> - check them out for all your speedcubing needs.
-<br /><br />
-Each week, a random competitor will be drawn and given a $15 giftcard to TheCubicle (winner's prize must be claimed within 30 days).
-<br /><br />
+<p><a href="/pages/how-to-compete/">New to the competition? Read how to enter first.</a></p>
 For the weekly competition, we are now accepting results in three ways:<br />
 <b>1.</b> Select the "Competition" menu choice above; the competition has been integrated into the Forum. It will allow you to compete under your Forum username, with no additional login necessary. You will need to be logged into the Forum to use the integrated site. Hopefully use of the website to enter your times will be self-explanatory, please contact Mike Hughey by PM on speedsolving.com if you have questions.<br />
 <b>2.</b> Post in the Forum thread for the week on speedsolving.com as usual.<br />

@@ -15,6 +15,14 @@ if (!isset($weekNo) || !isset($yearNo)) {
     exit;
 }
 
+$weekNo = (int) $weekNo;
+$yearNo = (int) $yearNo;
+
+if ($yearNo < 2027) {
+    echo "Scramble generation is only enabled for 2027 and later. Earlier weeks already have stored scrambles.";
+    exit;
+}
+
 if (false) { // Skip check; only do this if uploadScrambles is disabled!
 // check if there already are scrambles for this week
 // if there are print them and quit
@@ -59,7 +67,6 @@ if ($row > 10) {
 <script src="scramble_kilo.js?version=2"></script>
 <script src="scramble_redi.js?version=1"></script>
 <script src="scramble_mpyram.js?version=1"></script>
-<script src="scramble_fto.js?version=4"></script>
 <script src="mersennetwister.js"></script> <!-- randomness -->
 <script>
 // list of eventId of all events in the database and then also in the forum weekly comps. 
@@ -97,6 +104,11 @@ function run() {
        evId = "evId" + wcaScrambles[i].substr(compName.length);
        document.getElementById(evId).value = wcaScrambles[i + 1];
    }
+
+   if (!document.getElementById("evId39") || document.getElementById("evId39").value == "") {
+       alert("FTO scrambles are missing from the pasted local generator output.");
+       return;
+   }
    
    // Generate the javascript scrambles
    document.getElementById("evId27").value = "1.&nbsp;&nbsp;&nbsp;" + scramblers["kilo"].getRandomScramble().scramble + "\<br \/\>"
@@ -114,11 +126,6 @@ function run() {
                                            + "3.&nbsp;&nbsp;&nbsp;" + scramblers["mpyra"].getRandomScramble().scramble + "\<br \/\>"
                                            + "4.&nbsp;&nbsp;&nbsp;" + scramblers["mpyra"].getRandomScramble().scramble + "\<br \/\>"
                                            + "5.&nbsp;&nbsp;&nbsp;" + scramblers["mpyra"].getRandomScramble().scramble + "\<br \/\>\n";
-   document.getElementById("evId39").value = "1.&nbsp;&nbsp;&nbsp;" + scramblers["fto"].getRandomScramble().scramble + "\<br \/\>"
-                                           + "2.&nbsp;&nbsp;&nbsp;" + scramblers["fto"].getRandomScramble().scramble + "\<br \/\>"
-                                           + "3.&nbsp;&nbsp;&nbsp;" + scramblers["fto"].getRandomScramble().scramble + "\<br \/\>"
-                                           + "4.&nbsp;&nbsp;&nbsp;" + scramblers["fto"].getRandomScramble().scramble + "\<br \/\>"
-                                           + "5.&nbsp;&nbsp;&nbsp;" + scramblers["fto"].getRandomScramble().scramble + "\<br \/\>\n";
 
    //SEND scrambles to server
    document.forms["scrambles"].submit(); // this will send the script to the PHP script that sends it server and checks for duplicates etc.

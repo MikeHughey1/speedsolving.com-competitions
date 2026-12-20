@@ -38,7 +38,7 @@ EOD;
         <label for='year'>Year:</label>
         <input type='text' id='year' name='year' value=$yearNo />
         &nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
-        <button type='button' class='btn' id='changeUser' onclick='changeUserWeek()'>Change User/Week</button>
+        <button type='button' class='button btn' id='changeUser' onclick='changeUserWeek()'>Change User/Week</button>
 EOD;
     }
 
@@ -76,7 +76,7 @@ EOD;
             echo "<span class='submit-weekly-header'> $eventName </span>";
             echo "(<a href='?side=timer&event=".$eventId."'>use timer</a>)</span>";
             if (has_rules($eventId)) {
-                echo "<button type='button' class='buttonRules' data-event-name='".$eventName."' data-event-id='".$eventId."' id='rules".$eventId."' onclick='showRules(this)'>View Rules</button>";
+                echo "<button type='button' class='button button--link buttonRules' data-event-name='".$eventName."' data-event-id='".$eventId."' id='rules".$eventId."' onclick='showRules(this)'>View Rules</button>";
             }
             if ($complete || $partial) {
                 $numResults = $weeklyResults->get_participant_count($eventId);
@@ -97,15 +97,21 @@ EOD;
             }
             echo "<div class='data-panel scramble-window'>";
             echo "<table class='scramble-striped'><thead><tr><th></th></tr></thead><tbody>";
-            $scrambleArray = explode("$$", str_replace('<br />', '$$', str_replace('<br>', '$$', str_replace('&nbsp;', ' ', $scramble['scramble']))));
-            foreach ($scrambleArray as $scrambleItem) {
-                echo "<tr><th>".$scrambleItem."</th></tr>";
+            if (isset($scramble)) {
+                $scrambleArray = explode("$$", str_replace('<br />', '$$', str_replace('<br>', '$$', str_replace('&nbsp;', ' ', $scramble['scramble']))));
+                foreach ($scrambleArray as $scrambleItem) {
+                    echo "<tr><th>".$scrambleItem."</th></tr>";
+                }
             }
             echo "</tbody></table></div>";
 
             /* MBLD GOES HERE */
             if ($eventId==13) {
-                $queryResult = $results['multiBLD'];
+                if (isset($results)) {
+                    $queryResult = $results['multiBLD'];
+                } else {
+                    $queryResult = 0;
+                }
                 $solveresult = number_to_MBLD($queryResult); //1=time, 2=solved, 3=attempted
                 if ($solveresult[3]<0) {
                     $solveresult[3]=0;
@@ -121,7 +127,11 @@ EOD;
                 print "<input class='mbldInputTime' type='text' name='weekly".$eventId."Result3' value='".$solveresult[1]."' /><br />";
                 echo "</div>";
                 echo "<div class='data-panel comment-window'>";
-                $comment = str_ireplace("<br />","\n",stripslashes($results['comment']));
+                if (isset($results)) {
+                    $comment = str_ireplace("<br />","\n",stripslashes($results['comment']));
+                } else {
+                    $comment = "";
+                }
                 echo "Comment: <br />  <textarea class='submit-weekly-comment' name='weeklyComment$eventId'>$comment</textarea>";
             }
 		
@@ -131,12 +141,21 @@ EOD;
                 echo "Please use official WCA notation: Rw for wide turns, xyz for rotations, etc.;<br>moves are automatically counted.<br><br>";
                 echo "</div><div></div>";
                 $results = $mysqli->query("SELECT comment FROM weeklyResults WHERE userId='$userId' AND eventId='$eventId' AND weekId='$weekNo' AND yearId='$yearNo'")->fetch_array();
-                $comment = str_ireplace("<br />","\n",stripslashes($results['comment']));
+                if (isset($results)) {
+                    $comment = str_ireplace("<br />","\n",stripslashes($results['comment']));
+                } else {
+                    $comment = "";
+                }
                 for ($solveId = 1; $solveId <= $solveCount; ++$solveId) {
                     echo "<div class='data-panel comment-window'>";
                     $fmcResults = $mysqli->query("SELECT solution, comment, time FROM weeklyFmcSolves WHERE yearId = '$yearNo' AND weekId = '$weekNo' AND userId = '$userId' AND eventId = '$eventId' AND solveId = '$solveId'")->fetch_array();
-                    $solveResult = str_replace(array("’", "‘", "´", "\x91", "\x92"), "'", stripslashes($fmcResults['solution']));
-                    $solveTime = pretty_number($fmcResults['time']);
+                    if (isset($results)) {
+                        $solveResult = str_replace(array("’", "‘", "´", "\x91", "\x92"), "'", stripslashes($fmcResults['solution']));
+                        $solveTime = pretty_number($fmcResults['time']);
+                    } else {
+                        $solveResult = "";
+                        $solveTime = pretty_number(0);
+                    }
                     if ($eventId == 36) {
                         echo "Time ".$solveId.":";
                         echo "<input class='submit-weekly-input' type='text' name='weekly".$eventId."Time$solveId' id='weekly".$eventId."Time$solveId' value='$solveTime' />&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;";
@@ -144,7 +163,11 @@ EOD;
                     echo "Solution ".$solveId.":";
                     $solutionId = "weekly".$eventId."Solution".$solveId;
                     print "<textarea class='submit-weekly-comment' name='$solutionId' id='$solutionId'>".$solveResult."</textarea><br />";
-                    $explanation = str_replace(array("’", "‘", "´", "\x91", "\x92"), "'", str_ireplace("<br />","\n",stripslashes($fmcResults['comment'])));
+                    if (isset($results)) {
+                        $explanation = str_replace(array("’", "‘", "´", "\x91", "\x92"), "'", str_ireplace("<br />","\n",stripslashes($fmcResults['comment'])));
+                    } else {
+                        $explanation = "";
+                    }
                     $explanationId = "weekly".$eventId."Explanation".$solveId;
                     echo "Explanation for Solution ".$solveId.":<br /><textarea class='submit-weekly-comment' name='$explanationId' id='$explanationId'>$explanation</textarea>";
                     echo "</div>";
@@ -156,13 +179,13 @@ EOD;
             /* REST GOES HERE */
             elseif (!$results) {
                 if ($solveCount == 5) {
-                    $solves=array(1 => prettyNumber($results['solve1']), prettyNumber($results['solve2']), prettyNumber($results['solve3']), prettyNumber($results['solve4']), prettyNumber($results['solve5']));
+                    $solves=array(1 => prettyNumber(0), prettyNumber(0), prettyNumber(0), prettyNumber(0), prettyNumber(0));
                 }
                 if ($solveCount == 3) {
-                    $solves=array(1 => prettyNumber($results['solve1']), prettyNumber($results['solve2']), prettyNumber($results['solve3']));
+                    $solves=array(1 => prettyNumber(0), prettyNumber(0), prettyNumber(0));
                 }
                 if ($solveCount == 1) {
-                    $solves=array(1 => prettyNumber($results['solve1']));
+                    $solves=array(1 => prettyNumber(0));
                     if(is_fewest_moves($eventId)){number_format($result,0,'.','');}
                 }
 
@@ -175,7 +198,7 @@ EOD;
                 }
                 echo "</div>";
                 echo "<div class='data-panel comment-window'>";
-                $comment = str_ireplace("<br />","\n",stripslashes($results['comment']));
+                $comment = "";
                 echo "Comment: <br />  <textarea class='submit-weekly-comment' name='weeklyComment$eventId'>$comment</textarea>";
             } else {
                 if ($solveCount == 5) {
@@ -201,7 +224,7 @@ EOD;
                 $comment = str_ireplace("<br />","\n",stripslashes($results['comment']));
                 echo "Comment: <br />  <textarea class='submit-weekly-comment' name='weeklyComment$eventId'>$comment</textarea>";
             }
-            echo "<br /><input type='submit' value='Update your results' />";
+            echo "<br /><input type='submit' class='button button--primary' value='Update your results' />";
             echo "</div>";
             echo "</div>";
             echo "</div>";

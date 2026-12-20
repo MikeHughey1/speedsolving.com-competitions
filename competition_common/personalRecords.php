@@ -118,7 +118,6 @@ END;
             if ($dnf2) {
                 $avg = 8888;
             } else {
-                // Here we can optionally add code to correct the result if desired; a calculated average here should equal the result
                 $avg = $results[$eventId][$comp];
             }
         } elseif ($solveCount == 3) {
@@ -183,7 +182,8 @@ END;
         $singleRankString = calculate_single_ranking($eventId, $singles[$eventId][$pbSingleComp]);
         $solveDetails = get_solve_details($eventId, $solveCountSingle, $solves[$eventId][$pbSingleComp], $results[$eventId][$pbSingleComp], $multiBLD[$pbSingleComp], false);
         if (!is_average_event($eventId, $yearId) && ($yearId != get_current_year() || $weekId != get_current_week())) {
-            $place = $mysqli->query("SELECT rank FROM weeklyResults WHERE eventId='$eventId' AND weekId='$weekId' AND yearId='$yearId' AND userId='$userId'")->fetch_array()['rank'];
+            $placeQuery = $mysqli->query("SELECT * FROM weeklyResults WHERE eventId = $eventId AND weekId = $weekId AND yearId = $yearId AND userId = $userId");
+            $place = $placeQuery->fetch_assoc()['rank'];
             $singleTipString = "Week ".$yearWeeks[$eventId][$pbSingleComp]."<br>".get_place_string($place)." Place<br>$solveDetails<br>".$comments[$eventId][$pbSingleComp];
         } else {
             $singleTipString = "Week ".$yearWeeks[$eventId][$pbSingleComp]."<br>$solveDetails<br>".$comments[$eventId][$pbSingleComp];
@@ -196,7 +196,8 @@ END;
         $solveCount = get_solve_count($eventId, $yearId);
         $solveDetails = get_solve_details($eventId, $solveCount, $solves[$eventId][$pbAverageComp], $results[$eventId][$pbAverageComp], $multiBLD[$pbAverageComp], false);
         if (is_average_event($eventId, $yearId) && ($yearId != get_current_year() || $weekId != get_current_week())) {
-            $place = $mysqli->query("SELECT rank FROM weeklyResults WHERE eventId='$eventId' AND weekId='$weekId' AND yearId='$yearId' AND userId='$userId'")->fetch_array()['rank'];
+            $placeQuery = $mysqli->query("SELECT * FROM weeklyResults WHERE eventId='$eventId' AND weekId='$weekId' AND yearId='$yearId' AND userId='$userId'");
+            $place = $placeQuery->fetch_assoc()['rank'];
             $averageTipString = "Week ".$yearWeeks[$eventId][$pbAverageComp]."<br>".get_place_string($place)." Place<br>$solveDetails<br>".$comments[$eventId][$pbAverageComp];
         } else {
             $averageTipString = "Week ".$yearWeeks[$eventId][$pbAverageComp]."<br>$solveDetails<br>".$comments[$eventId][$pbAverageComp];
@@ -215,7 +216,7 @@ END;
             echo "<td></td>";
             echo "<td></td>";
         } else {
-            echo "<td class='r tooltip'><b><a href='showEvents.php?eventId=$eventId&amp;average=Average' class='myLink'>".pretty_number($averages[$eventId][$pbAverageComp])."</a></b><span class='tooltiptext'>$averageTipString</span></td>";
+            echo "<td class='r tooltip'><b><a href='showEvents.php?eventId=$eventId&amp;average=Average' class='myLink'>".pretty_number(get_average($solveCount, $solves[$eventId][$pbAverageComp]))."</a></b><span class='tooltiptext'>$averageTipString</span></td>";
             echo "<td class='r'>$averageRankString</td>";
         }
         echo "<td class='r'>".round_score($kinchScores[$eventId])."</td>";
@@ -269,7 +270,10 @@ END;
         add_icon($eventName, "cubing-icon-2x");
         print "<span class='eventTooltiptext'>$eventName</span></label>";
         print "</li>";
-        if ($sessionType == "old") {
+        // Reached via the standalone stubs too (showPersonalRecords.php), which
+        // never set $sessionType -- so this was comparing null and taking the
+        // false branch. isset() keeps that, without the per-event warning.
+        if (isset($sessionType) && $sessionType == "old") {
             // Add space - needed only when outside Xenforo
             print "&nbsp;";
         }
@@ -348,11 +352,12 @@ END;
                 } else {
                     print"'>";
                 }
-                $error = (pretty_number(get_average($solveCount, $solves[$eventId][$comp])) == pretty_number($averages[$eventId][$comp])) ? "" : " ERROR (".pretty_number(get_average($solveCount, $solves[$eventId][$comp])).")";
+                // The following line was used to validate that average was same as result, but this is no longer true because 3BLD changed to best of 5
+                //$error = (pretty_number(get_average($solveCount, $solves[$eventId][$comp])) == pretty_number($averages[$eventId][$comp])) ? "" : " ERROR (".pretty_number(get_average($solveCount, $solves[$eventId][$comp])).")";
                 if (strlen($comment) > 0) {
-                    print "<b>".pretty_number($averages[$eventId][$comp])."$error</b><span class='tooltiptext'>".$comment."</span></td>";
+                    print "<b>".pretty_number(get_average($solveCount, $solves[$eventId][$comp]))."</b><span class='tooltiptext'>".$comment."</span></td>";
                 } else {
-                    print "<b>".pretty_number($averages[$eventId][$comp])."$error</b></td>";
+                    print "<b>".pretty_number(get_average($solveCount, $solves[$eventId][$comp]))."</b></td>";
                 }
             }
             $min = 0;

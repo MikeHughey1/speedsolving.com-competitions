@@ -6,6 +6,19 @@
 
     if (!isset($weekNo)) exit;
     if (!isset($yearNo)) exit;
+
+    $weekNo = (int) $weekNo;
+    $yearNo = (int) $yearNo;
+
+    if ($yearNo < 2027) {
+        echo "Scramble generation is only enabled for 2027 and later. Earlier weeks already have stored scrambles.";
+        exit;
+    }
+
+    if (!isset($_POST['evId39']) || $_POST['evId39'] === '') {
+        echo "FTO scrambles are missing.";
+        exit;
+    }
     
     echo "week = ".$weekNo.", year = ".$yearNo."<br>";
 

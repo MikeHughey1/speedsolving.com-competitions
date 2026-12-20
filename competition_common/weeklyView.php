@@ -88,16 +88,16 @@
                 echo "<div class='event-place'>".get_place_string($myPlace)." place (".$numResults.")</div>";
                 echo "<div class='event-score'><b>".$myScore." Points</b></div>";
                 if ($partial) {
-                    echo "<button type='button' class='btn' id='timer".$eventId."' onclick='startTimer(".$eventId.")'>Continue</button>";
+                    echo "<button type='button' class='button btn' id='timer".$eventId."' onclick='startTimer(".$eventId.")'>Continue</button>";
                 } else {
-                    echo "<button type='button' class='btn' id='timer".$eventId."' onclick='startTimer(".$eventId.")'>Edit</button>";
+                    echo "<button type='button' class='button btn' id='timer".$eventId."' onclick='startTimer(".$eventId.")'>Edit</button>";
                 }
             } else {
                 echo "<div class='event-details'>---</div>";
                 echo "<div class='event-result'>No results yet (".$numResults.")</div>";
                 echo "<div class='event-place'>---</div>";
                 echo "<div class='event-score'><b>---</b></div>";
-                echo "<button type='button' class='btn' id='timer".$eventId."' onclick='startTimer(".$eventId.")'>Compete!</button>";
+                echo "<button type='button' class='button btn' id='timer".$eventId."' onclick='startTimer(".$eventId.")'>Compete!</button>";
             }
             echo "</div>";
         }

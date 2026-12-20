@@ -11,6 +11,26 @@
     $solveCount = get_solve_count($eventId, $yearNo);
     $result = $mysqli->query("SELECT comment, solve1, solve2, solve3, solve4, solve5, multiBLD FROM weeklyResults WHERE eventId='$eventId' AND userId='$currentUserId' AND weekId='$weekNo' AND yearId='$yearNo'")->fetch_array();
     $scramble = $mysqli->query("SELECT scramble FROM scrambles WHERE eventId='$eventId' AND weekId='$weekNo' AND yearId='$yearNo'")->fetch_array();
+
+    // fetch_array() returns null when the week has no scrambles, and dereferencing
+    // that was a fatal: every member clicking "Compete" on any event got
+    // "An unexpected error occurred" with no clue why. Scrambles are generated in
+    // manual batches, so running out is a normal operational state and has to say
+    // so rather than take the page down. Bailing here also stops the empty
+    // scramble array reaching the timer, which would have shown a blank scramble
+    // and let somebody submit a time against nothing.
+    if (!$scramble || !isset($scramble[0]) || trim((string) $scramble[0]) === '') {
+        echo "<div class='centerText' style='padding:24px'>"
+           . "<h3>Scrambles for this week are not up yet</h3>"
+           . "<p>The scrambles for week $weekNo have not been posted. This is not "
+           . "something wrong with your account &mdash; nobody can compete in this "
+           . "event until they are up.</p>"
+           . "<p>Please check back shortly. Results already submitted are unaffected.</p>"
+           . "<p><a href='index.php'>Back to the competition</a></p>"
+           . "</div>";
+        return;
+    }
+
     $explodeScrambles = explode("<br />",$scramble[0]);
     $scrambles = json_encode($explodeScrambles);
     add_icon($eventName, "cubing-icon-3x");
@@ -26,9 +46,15 @@
     }
     echo "<span class='centerText' id='pb-text'>&nbsp;&nbsp;$personalBestString</span>";
     echo "<div class='centerText' id='pb-text-short'>$personalBestStringShort</div>";
-    $comment = str_ireplace("<br />", "\n", $result['comment']);
-    $results = array($result['solve1'],$result['solve2'],$result['solve3'],$result['solve4'],$result['solve5']);
-    $multiBLD = $result['multiBLD'];
+    if (isset($result)) {
+        $comment = str_ireplace("<br />", "\n", $result['comment']);
+        $results = array($result['solve1'],$result['solve2'],$result['solve3'],$result['solve4'],$result['solve5']);
+        $multiBLD = $result['multiBLD'];
+    } else {
+        $comment = "";
+        $results = array(0,0,0,0,0);
+        $multiBLD = 0;
+    }
 
     $rezult = number_to_MBLD($multiBLD);
     $timeMBLD = prettyNumber(round($rezult[1]));
@@ -121,7 +147,7 @@
             $solveMoves = "";
             $solveTime = "";
             $fmcResults = $mysqli->query("SELECT solution, comment, moves, time FROM weeklyFmcSolves WHERE yearId = '$yearNo' AND weekId = '$weekNo' AND userId = '$currentUserId' AND eventId = '$eventId' AND solveId = '$solveId'")->fetch_array();
-            if ($fmcResults['solution'] != "") {
+            if (isset($fmcResults) && $fmcResults['solution'] != "") {
                 $solveResult = htmlspecialchars($fmcResults['solution'], ENT_QUOTES);
                 $explanation = htmlspecialchars(str_ireplace("<br />", "\n", $fmcResults['comment']), ENT_QUOTES);
                 $solveMoves = $fmcResults['moves'];
@@ -465,7 +491,8 @@
    function applyMultiCorrections() {
         document.getElementById('submitButton').value = "Submit Result";
         document.getElementById("manualSelect").innerHTML = "Click to enter results manually";
-        multiResult = "<?php print $result['multiBLD'] ?>";
+        multiResult = "<?php if (isset($result)) {print $result['multiBLD'];}?>";
+
         setCountdown();
         if (multiResult) {
             changeStatus(status_done);

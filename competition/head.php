@@ -1,5 +1,6 @@
 <?php
-
+// PHP 8.1+ throws on any failed MySQL query by default; keep the legacy behaviour this app was written for (plan item 22, 2026-10-20).
+mysqli_report(MYSQLI_REPORT_OFF);
 require_once './sync/XF.php';
 require_once '../competition_common/statFunctions.php';
 
@@ -7,7 +8,9 @@ if (!isset($app))
     $app = sync\XF::app();
 
 $personInfo = sync\XF::user();
-$currentUserId = $personInfo['id'];
+if (isset($personInfo)) {
+    $currentUserId = $personInfo['id'];
+}
     
 $sessionType = "new";
 if (isset($currentUserId) && !isset($_SESSION['new_login'])) {
@@ -20,7 +23,7 @@ ob_start();
 
 ?>
 
-<link rel="stylesheet" href="<?=sync\XF::webroot();?>/competition_common/style.css?version=1.8.9" type="text/css" />
+<link rel="stylesheet" href="<?=sync\XF::webroot();?>/competition_common/style.css?version=1.9.0" type="text/css" />
 <link rel="stylesheet" href="<?=sync\XF::webroot();?>/competition_common/cubing-icons.css?version=2" />
 
 <!-- Global site tag (gtag.js) - Google Analytics -->

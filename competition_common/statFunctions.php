@@ -232,23 +232,22 @@
 
     function get_user_records($user)
     {
-        static $records = array();
+        $records = array();
         global $mysqli;
         global $events;
 
-        if (count($records) === 0) {
-            foreach ($events as $eventId => $eventName) {
-                if ($eventId === 13) {
-                    $result = $mysqli->query("select min(multiBLD) from weeklyResults where userId = $user and eventId = 13");
-                } elseif ($eventId == 17) {
-                    // Return only record based on averages (post-2018); if they don't have one, Kinch score calculation needs to recalculate using singles from before 2019.
-                    $result = $mysqli->query("select min(result) from weeklyResults where userId = $user and eventId = $eventId and yearId > 2018");
-                } else {
-                    $result = $mysqli->query("select min(result) from weeklyResults where userId = $user and eventId = $eventId");
-                }
-                $row = $result->fetch_row();
-                $records[$eventId] = $row[0];
+        $user = intval($user);
+        foreach ($events as $eventId => $eventName) {
+            if ($eventId === 13) {
+                $result = $mysqli->query("select min(multiBLD) from weeklyResults where userId = $user and eventId = 13 and multiBLD not in (0, 999999999, 98999900)");
+            } elseif ($eventId == 17) {
+                // Return only record based on averages (post-2018); if they don't have one, Kinch score calculation needs to recalculate using singles from before 2019.
+                $result = $mysqli->query("select min(result) from weeklyResults where userId = $user and eventId = $eventId and result not in (0, 8888, 9999) and yearId > 2018");
+            } else {
+                $result = $mysqli->query("select min(result) from weeklyResults where userId = $user and eventId = $eventId and result not in (0, 8888, 9999)");
             }
+            $row = ($result) ? $result->fetch_row() : null;
+            $records[$eventId] = ($row && isset($row[0])) ? $row[0] : 0;
         }
         return $records;
     }
@@ -275,30 +274,57 @@
  
     function get_overall_records($year, $week)
     {
-        static $records = array();
+        $records = array();
         global $mysqli;
         global $events;
-        
-        if (count($records) > 0) {
-            return $records;
-        }
         
         $year = intval($year);
         $week = intval($week);
         foreach ($events as $eventId => $eventName) {
             $eventId = intval($eventId);
             if ($eventId === 13) {
-                $result = $mysqli->query("select min(multiBLD) from weeklyResults where eventId = 13 and (yearId < $year or (yearId = $year and weekId <= $week))");
+                $result = $mysqli->query("select min(multiBLD) from weeklyResults where eventId = 13 and multiBLD not in (0, 999999999, 98999900) and (yearId < $year or (yearId = $year and weekId <= $week))");
             } elseif ($eventId === 17 and $year > 2018) {
                 // For competitions starting in 2019, only consider results with averages; singles are not considered.
-                $result = $mysqli->query("select min(result) from weeklyResults where eventId = $eventId and yearId > 2018 and (yearId < $year or (yearId = $year and weekId <= $week))");
+                $result = $mysqli->query("select result from weeklyResults where eventId = $eventId and result not in (0, 8888, 9999) and yearId > 2018 and (yearId < $year or (yearId = $year and weekId <= $week)) order by result limit 1");
             } else {
-                $result = $mysqli->query("select min(result) from weeklyResults where eventId = $eventId and (yearId < $year or (yearId = $year and weekId <= $week))");
+                $result = $mysqli->query("select result from weeklyResults where eventId = $eventId and result not in (0, 8888, 9999) and (yearId < $year or (yearId = $year and weekId <= $week)) order by result limit 1");
             }
-            $row = $result->fetch_row();
-            $records[$eventId] = $row[0];
+            $row = ($result) ? $result->fetch_row() : null;
+            $records[$eventId] = ($row && isset($row[0])) ? $row[0] : 0;
         }
         return $records;
+    }
+
+    // 2026-10-21 (community plan F5): "display name (username)" for a ranking row,
+    // but the name only once when both are the same ("konrad matyszek (konrad matyszek)").
+    function public_name_with_username($personInfo)
+    {
+        $display = trim((string) $personInfo['displayName']);
+        $username = trim(public_display_name($personInfo['username']));
+        if ($username === '' || strcasecmp($display, $username) === 0 || strcasecmp($display, $username . ' (Forum)') === 0) {
+            return $display;
+        }
+        return $display . ' (' . $username . ')';
+    }
+
+    // 2026-10-19 (community plan, item 5): 273 competition accounts have an email
+    // address as their username, so "display username instead of names" put the
+    // address on every results page. Any address in a display name is cut down to
+    // the part before the @. Names stored double-encoded (RafaÅ‚ for Rafał) are
+    // repaired when undoing one UTF-8 layer gives valid UTF-8; otherwise untouched.
+    function public_display_name($name)
+    {
+        $name = (string) $name;
+        $name = preg_replace('/([^\s()@<>]+)@[^\s()<>]+\.[a-z]{2,}/i', '$1', $name);
+        if (preg_match('/[\xC3\xC2\xC5][\x80-\xBF]/', $name) && strpos($name, '?') === false) {
+            $fixed = @mb_convert_encoding($name, 'Windows-1252', 'UTF-8');
+            if (is_string($fixed) && $fixed !== $name && strpos($fixed, '?') === false
+                && mb_check_encoding($fixed, 'UTF-8') && !preg_match('/[\x00-\x08\x0E-\x1F\x7F-\x9F]/u', $fixed)) {
+                $name = $fixed;
+            }
+        }
+        return $name;
     }
 
     function get_all_person_info($userId)
@@ -333,6 +359,7 @@
                 } else {
                     $displayNames[$row['id']] = $row['firstName']." ".$row['lastName'];
                 }
+                $displayNames[$row['id']] = public_display_name($displayNames[$row['id']]);
             }
         }
 
@@ -407,7 +434,7 @@
         if ($result == 999999999 || $result == 98999900) { // dnf 
             return array("DNF", 0, 0, 0);
         } elseif ($result == 0) { // no entry yet
-            return array("", "", "", "");
+            return array("", 0, 0, 0);
         }
         $points = 99 - (floor($result / 1000000));
         $time = (floor($result / 100))-((99 - $points) * 10000);
@@ -423,15 +450,27 @@
     function MBLD_to_number($solved, $attempted, $time) {
         $timeModified = str_ireplace("-", "", $time);
         $times = explode(":", $timeModified);
-        if (count($times) == 2) {
+        if (count($times) > 2) {
+            $time = 3600;
+        }
+        else if (count($times) == 2) {
             $time = (floatval($times['0']) * 60) + round(floatval($times['1']));
         } else {  // Only seconds - someone was very fast!
             $time = round(floatval($times['0']));
+        }
+        
+        if ($time > 3600) {
+            $time = 3600;
         }
 
         if (is_numeric($time) && is_numeric($solved) && is_numeric($attempted)) {
             $result = (99 - 2 * $solved + $attempted) * 1000000 + ($time * 100) +($solved);
         } else {
+            $result = 0;
+        }
+        
+        // Prevent invalid results where solved count is greater than attempted count
+        if ($solved > $attempted) {
             $result = 0;
         }
         return $result;
@@ -751,6 +790,37 @@
     {
         return intval(gmdate("o", strtotime('-1 day')));
     }
+
+    function weeks_in_year($year)
+    {
+        $year = intval($year);
+        // Stored competition weeks for these two years do not follow the ISO week count.
+        if ($year === 2008) {
+            return 53;
+        }
+        if ($year === 2009) {
+            return 52;
+        }
+        // December 28 is always in the last ISO week of the year.
+        return intval(gmdate("W", gmmktime(0, 0, 0, 12, 28, $year)));
+    }
+
+    function last_week_for_record_update($year)
+    {
+        $year = intval($year);
+        if ($year == get_current_year()) {
+            $lastWeek = get_current_week() - 1;
+            // Keep the old behavior of including week 53 while that week is current.
+            if (get_current_week() == 53 && weeks_in_year($year) == 53) {
+                $lastWeek = 53;
+            }
+            return $lastWeek;
+        }
+        if ($year == 2007) {
+            return 46;
+        }
+        return weeks_in_year($year);
+    }
     
     function get_previous_week()
     {
@@ -1050,22 +1120,27 @@
             $this->position = $this->initial;
         }
         
+        #[\ReturnTypeWillChange]
         public function rewind() {
             $this->position = $this->initial;
         }
-        
+
+        #[\ReturnTypeWillChange]
         public function current() {
             return $this->eventNames[$this->position];
         }
-        
+
+        #[\ReturnTypeWillChange]
         public function key() {
             return $this->eventIds[$this->position];
         }
-        
+
+        #[\ReturnTypeWillChange]
         public function next() {
             ++$this->position;
         }
-        
+
+        #[\ReturnTypeWillChange]
         public function valid() {
             return isset($this->eventIds[$this->position]);
         }
@@ -1128,6 +1203,7 @@
                     $cubesMBLD = 0;
                     $finishedSolves = 0;
                     $result = 0;
+                    $score = 0;
                     $userId = $resultRow['userId'];
                     $multiBLD = $resultRow['multiBLD'];
                     if (!isset($this->userIds[$userId])) {
@@ -1145,7 +1221,7 @@
                     $best = $resultRow['best'];
                     $average = $resultRow['average'];
 
-                    if (are_results_equal($average, $prevAverage, $solveCount, $best, $prevBest)) {
+                    if ($prevUser != 0 && are_results_equal($average, $prevAverage, $solveCount, $best, $prevBest)) {
                         // tie; store previous user so tie points can be added later
                         $tieCorrections[$ties] = $prevUser;
                         $ties++;
@@ -1469,7 +1545,7 @@
         global $mysqli;
         global $events;
         foreach ($events as $eventId => $eventName) {
-            $queryString = "SELECT userId, average, best FROM weeklyResults where weekId = $week AND yearId = $year AND eventId = $eventId ORDER BY ".get_order_by_string($eventId, $year);
+            $queryString = "SELECT * FROM weeklyResults where weekId = $week AND yearId = $year AND eventId = $eventId ORDER BY ".get_order_by_string($eventId, $year);
             $query = $mysqli->query($queryString);
             $rank = 1;
             $place = 1;
@@ -1484,7 +1560,7 @@
                 $average = $row['average'];
                 $best = $row['best'];
                 $userId = $row['userId'];
-                $mysqli->query("UPDATE weeklyResults SET rank = $rank WHERE userId = $userId AND eventId = $eventId AND weekId = $week AND yearId = $year");
+                $mysqli->query("UPDATE weeklyResults SET `rank` = $rank WHERE userId = $userId AND eventId = $eventId AND weekId = $week AND yearId = $year");
                 ++$place;
             }
         }
@@ -1510,7 +1586,7 @@
             $queryString = "SELECT eventId, userId, weekId, result, solve1, solve2, solve3, solve4, solve5, multiBLD FROM weeklyResults WHERE yearId = $year AND weekId = $week";
         }
         $query = $mysqli->query($queryString);
-        while ($row = $query->fetch_array()) {
+        while ($row = $query->fetch_assoc()) {
             $eventId = $row['eventId'];
             $userId = $row['userId'];
             $week = $row['weekId'];
@@ -1627,6 +1703,9 @@
     }
     
     function is_valid_score($score) {
+        if ($score === null) {
+            return false;
+        }
         if ($score !== 0 && $score !== 8888 && $score !== 9999 && $score !== '0' && $score !== '8888' && $score !== '9999' && $score !== 'DNF' && $score !== 'DNS' && $score !== '' && $score !== '0.00' && $score !== PHP_INT_MAX && $score !== '2147483647') {
             return true;
         }
@@ -1664,6 +1743,11 @@
             return 3;
         }
         
+        if ($eventId == 8 && ($year > 2025)) {
+            // Beginning in 2026 we changed to 5 solves for 3x3x3 Blindfolded
+            return 5;
+        }
+       
         return $events->num_solves($eventId);
     }
     
@@ -1799,10 +1883,11 @@
                 $averageCurrentRecord[$eventId] = $average;
             }
         }
-        for ($week = 1; ($year == 2007 && $week <= 46) || (($year == 2008 || $year == 2015 || $year == 2020) && $week == 53) || ($year > 2007 && $year < get_current_year() && $week <= 52) || $year == get_current_year() && $week < get_current_week(); ++$week) {
+        $lastRecordWeek = last_week_for_record_update($year);
+        for ($week = 1; $week <= $lastRecordWeek; ++$week) {
             collect_records_for_week($year, $week, 'best', $singleRecords, $singleCurrentRecord);
         }
-        for ($week = 1; ($year == 2007 && $week <= 46) || (($year == 2008 || $year == 2015 || $year == 2020) && $week == 53) || ($year > 2007 && $year < get_current_year() && $week <= 52) || $year == get_current_year() && $week < get_current_week(); ++$week) {
+        for ($week = 1; $week <= $lastRecordWeek; ++$week) {
             collect_records_for_week($year, $week, 'average', $averageRecords, $averageCurrentRecord);
         }
 

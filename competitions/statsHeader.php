@@ -7,6 +7,24 @@
 <html>
 <head>
     <title><?php print $title ?></title>
+<?php
+    // SEO: this legacy app duplicates /competition/ almost exactly, and both URL
+    // sets were indexable with no canonical on either -- splitting ranking
+    // signals between them. Point search engines at the maintained copy.
+    //
+    // The canonical is only emitted when the equivalent script actually exists,
+    // so we can never canonicalise to a 404 (which is worse than no canonical
+    // at all). Anything without an equivalent is marked noindex instead.
+    $ssCanonicalScript = basename($_SERVER['SCRIPT_NAME'] ?? '');
+    $ssCanonicalQuery  = empty($_SERVER['QUERY_STRING']) ? '' : '?' . $_SERVER['QUERY_STRING'];
+    if ($ssCanonicalScript !== '' && is_file(__DIR__ . '/../competition/' . $ssCanonicalScript)) {
+        echo '    <link rel="canonical" href="https://www.speedsolving.com/competition/'
+            . htmlspecialchars($ssCanonicalScript . $ssCanonicalQuery, ENT_QUOTES, 'UTF-8')
+            . '" />' . "\n";
+    } else {
+        echo '    <meta name="robots" content="noindex,follow" />' . "\n";
+    }
+?>
     <link rel='stylesheet' href='../competition_common/style.css?version=1.8.9' type='text/css' />
     <link rel="stylesheet" href="../competition_common/cubing-icons.css?version=2">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.2/css/all.css">

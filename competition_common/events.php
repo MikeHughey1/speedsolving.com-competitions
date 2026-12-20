@@ -66,7 +66,7 @@ EOD;
     }
     print <<<EOD
     <div class='form-group'>
-        <label for='years'>Show:<br>
+        <label for='years'>Years:<br>
             <select class='drop' id='years' name='years'>
 EOD;
     foreach ($yearsOptions as $name => $value) {

@@ -1,12 +1,7 @@
-a {
-    text-decoration: none;
-    color: blue;
-}
-
-a:hover {
-    text-shadow: 1px 1px 1px darkblue;
-    color: white;
-}
+/* 2026-10-20: the old global `a` / `a:hover` rules were removed from here. This file is inlined into every
+   XenForo-wrapped competition page (internalStyle.php), so they also restyled the forum's own navigation:
+   hovering a menu item turned it dark blue + underlined, invisible on the nav bars. Link colours for the
+   competition content live in the `.ss-comp a` rules at the end of this file. */
 
 /* for newHeader.php */
 #content {
@@ -843,13 +838,14 @@ a.myLink:hover, a.myLink:active {
     cursor: pointer;
 }
 
-.tooltip {
+/* 2026-10-20: scoped to .ss-comp; XenForo's own tooltips also use the .tooltip class */
+.ss-comp .tooltip {
     position: relative;
     text-decoration: underline dotted;
     display: revert;
 }
 
-.tooltip .tooltiptext {
+.ss-comp .tooltip .tooltiptext {
     visibility: hidden;
     width: 350px;
     background-color: black;
@@ -866,7 +862,7 @@ a.myLink:hover, a.myLink:active {
     margin-left: -150px;
 }
 
-.tooltip .eventTooltiptext {
+.ss-comp .tooltip .eventTooltiptext {
     visibility: hidden;
     width: 170px;
     background-color: black;
@@ -883,7 +879,7 @@ a.myLink:hover, a.myLink:active {
     margin-left: -85px;
 }
 
-.tooltip .tooltiptext::after, .tooltip .eventTooltiptext::after {
+.ss-comp .tooltip .tooltiptext::after, .ss-comp .tooltip .eventTooltiptext::after {
     content: " ";
     position: absolute;
     top: 100%; /* At the bottom of the tooltip */
@@ -894,7 +890,7 @@ a.myLink:hover, a.myLink:active {
     border-color: black transparent transparent transparent;
 }
 
-.tooltip:hover .tooltiptext, .tooltip:hover .eventTooltiptext {
+.ss-comp .tooltip:hover .tooltiptext, .ss-comp .tooltip:hover .eventTooltiptext {
     visibility: visible;
 }
 
@@ -1211,3 +1207,73 @@ input[type="checkbox"]:checked + label:before {
     margin: 5px;
     padding: 8px;
 }
+
+/* ---- XenForo look (community plan D9, 2026-10-20) ----
+   Every competition page now renders inside <div class="block-container ss-comp"> (competition/sync/XF.php),
+   buttons carry XenForo's .button classes, and the rules below map the old tables, cards and inputs onto the
+   forum's colours (#295d95 links/buttons, #dfdfdf borders, #f9f9f9 alternate rows, 4px radius).
+   The timer page (.ss-comp--timer) keeps its own inputs and tables. */
+.ss-comp { padding: 10px 14px; }
+.ss-comp a { color: #295d95; }
+.ss-comp a:hover { color: #1b4f72; }
+.ss-comp h1, .ss-comp #user { font-size: 22px; font-weight: 400; margin: 10px 0; }
+.ss-comp h1 u { text-decoration: none; }
+.ss-comp h2 { font-size: 18px; font-weight: 600; margin: 10px 0; }
+.ss-comp .xLargeText { font-size: 20px; font-weight: 600; }
+.ss-comp .submit-weekly-header { font-size: 20px; font-weight: 600; text-decoration: none; }
+.ss-comp .header-text { font-size: 15px; }
+.ss-comp .header-score { font-size: 22px; color: #295d95; }
+.ss-comp #weeklySubmitPage { font-size: 1.15em; }
+/* buttons: the markup carries XenForo's .button classes; these only undo the old sizing */
+.ss-comp .btn { height: auto; font-size: 14px; }
+.ss-comp .buttonRules { font-size: 13px; }
+.ss-comp #submitButton { height: auto; width: auto; min-width: 160px; border-radius: 4px; font-weight: 600; }
+.ss-comp .chosen-button, .ss-comp .unchosen-button { height: auto; line-height: inherit; font-family: inherit; font-weight: 400; border: 1px solid transparent; padding: 8px 10px; margin: 2px; }
+.ss-comp .chosen-button { color: #fff; background: #295d95; border-color: #2f69a9 #235181 #235181 #2f69a9; }
+.ss-comp .unchosen-button { color: #295d95; background: #fff; border-color: #ececec #d2d2d2 #d2d2d2 #ececec; }
+.ss-comp .unchosen-button:hover { background: #f5f5f5; }
+/* 2026-10-20 phones: the rankings / records / weeks tables were clipped at the right edge (fixed-width wrappers inside
+   the forum's block). They now scroll sideways on narrow screens, and the three spacer line breaks above them go. */
+.ss-comp #canvasCondensed, .ss-comp #canvas { max-width: 100%; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+.ss-comp .weekly-ranking { max-width: 100%; }
+@media (max-width: 650px) {
+    .ss-comp #canvasCondensed, .ss-comp #canvas { width: auto; }
+    .ss-comp .block-body > br { display: none; }
+    .ss-comp table.results th { white-space: normal; }
+}
+/* cards */
+.ss-comp .view-info { border: 1px solid #dfdfdf; border-left-width: 4px; border-radius: 4px; background: #fff; box-shadow: 2px 2px 2px rgba(0,0,0,.04); }
+.ss-comp .view-info.result-partial { border-left-color: #e0b400; }
+.ss-comp .view-info.result-complete { border-left-color: #00b400; }
+.ss-comp .submit-info { border: 1px solid #dfdfdf; border-left-width: 4px; border-radius: 4px; background: #fff; color: #1d1d1d; }
+.ss-comp .submit-info-partial { background: #fffbe6; border-left-color: #e0b400; }
+.ss-comp .submit-info-complete { border-left-color: #00b400; }
+.ss-comp .submit-info-not-started { background: #fff; border-left-color: #dc0000; }
+.ss-comp .fmc-result { border: 1px solid #dfdfdf; border-left: 4px solid #295d95; border-radius: 4px; }
+.ss-comp .panel-info { border: 1px solid #dfdfdf; border-radius: 4px; }
+/* tables */
+.ss-comp:not(.ss-comp--timer) .table-striped, .ss-comp table.results, .ss-comp .scramble-striped { border: 1px solid #dfdfdf; border-radius: 4px; border-collapse: separate; border-spacing: 0; background: #fff; }
+.ss-comp .table-striped>thead>tr>th, .ss-comp table.results th { background: #f9f9f9; color: #1d1d1d; font-weight: 600; font-size: 13px; line-height: 1.4; height: auto; padding: 6px 10px; border-top: 0; border-bottom: 1px solid #dfdfdf; }
+.ss-comp .table-striped>tbody>tr:nth-of-type(odd), .ss-comp .scramble-striped>tbody>tr:nth-of-type(odd) { background-color: #f9f9f9; }
+.ss-comp .table-striped>tbody>tr>td { border-bottom: 1px solid #eee; font-size: 13px; }
+.ss-comp .results td { font-size: 13px; }
+/* forms */
+.ss-comp .form-group, .ss-comp .form-group label { font-family: inherit; color: #1d1d1d; font-weight: 600; }
+.ss-comp:not(.ss-comp--timer) input[type="text"], .ss-comp:not(.ss-comp--timer) input[type="password"], .ss-comp:not(.ss-comp--timer) input:not([type]), .ss-comp:not(.ss-comp--timer) textarea, .ss-comp:not(.ss-comp--timer) select { font-size: 14px; color: #1d1d1d; background: #fafafa; border: 1px solid #dfdfdf; border-radius: 4px; padding: 5px 8px; box-sizing: border-box; }
+.ss-comp .input-cp { height: auto; font-size: 18px; }
+.ss-comp .submit-weekly-input { width: 90px; }
+.ss-comp input[type="checkbox"] + label:before { border-color: #c8c8c8; border-radius: 3px; }
+/* end XenForo look */
+
+/* 2026-10-21 community plan F4/F5: welcome paragraph, call-to-action buttons and the one-line hints */
+.ss-comp .ss-comp-welcome { max-width: 640px; margin: 0 auto; padding: 8px 0 12px; text-align: left; }
+.ss-comp .ss-comp-welcome h2 { font-size: 22px; margin: 0 0 10px; text-align: left; }
+.ss-comp .ss-comp-welcome p { font-size: 15px; line-height: 1.5; margin: 0 0 14px; }
+.ss-comp .ss-comp-cta { display: flex; flex-wrap: wrap; gap: 8px; }
+.ss-comp .ss-comp-cta .button { margin: 0; }
+.ss-comp .ss-comp-hint { font-size: 12px; line-height: 1.4; color: #6b6b6b; margin: 4px 0 10px; }
+.ss-comp a.button, .ss-comp a.button:hover { color: #fff; }
+/* the view buttons are inline anchors/divs after a <br>: as inline boxes their padding overlapped the label above them on phones */
+.ss-comp .chosen-button, .ss-comp .unchosen-button { display: inline-block !important; white-space: nowrap; vertical-align: top; }
+.ss-comp .form-group label { line-height: 1.6; }
+.ss-comp .ss-comp-welcome p.ss-comp-hint { font-size: 13px; }

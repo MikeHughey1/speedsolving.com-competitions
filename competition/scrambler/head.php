@@ -7,7 +7,9 @@
         $app = sync\XF::app();
 
     $personInfo = sync\XF::user();
-    $currentUserId = $personInfo['id'];
+    if (isset($personInfo)) {
+        $currentUserId = $personInfo['id'];
+    }
     
     if (!is_admin()) {
         echo "Invalid permissions!!";

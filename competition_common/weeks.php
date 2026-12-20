@@ -6,21 +6,26 @@
         $yearNo = get_current_year();
     }
     $weekNo = filter_input(INPUT_GET, 'week', FILTER_VALIDATE_INT);
-    if (!$weekNo || ($yearNo == get_current_year() && $weekNo > get_current_week()) || $weekNo > 53 || ($weekNo > 52 && $yearNo != 2008 && $yearNo != 2015 && $yearNo != 2020) || $weekNo < 1) {
+    if (!$weekNo || ($yearNo == get_current_year() && $weekNo > get_current_week()) || $weekNo > weeks_in_year($yearNo) || $weekNo < 1) {
         $weekNo = get_current_week();
     }
 
     // Load up the scrambles into json format so they can be displayed in javascript if requested
     $query = $mysqli->query("SELECT eventId, scramble FROM scrambles WHERE yearId = '$yearNo' AND weekId = '$weekNo'");
+    if ($query) {
     while ($row = $query->fetch_assoc()) {
         $scramble = str_ireplace("&nbsp;", " ", $row['scramble']);
         $scramble = str_ireplace("<br />", "\n", $scramble);
         $scramble = str_ireplace("<br>", "\n", $scramble);
         $scrambles[$row['eventId']] = $scramble;
     }
+    }
     $exportedScrambles = "";
     if (isset($scrambles)) {
-        $exportedScrambles = json_encode($scrambles);
+        $exportedScrambles = json_encode($scrambles, JSON_HEX_TAG | JSON_INVALID_UTF8_SUBSTITUTE);
+        if ($exportedScrambles === false) {
+            $exportedScrambles = '{}';
+        }
     }
 
     $events = new Events;
@@ -63,7 +68,7 @@ END;
 
     // Dropdown for week number
     echo "<select onchange=change_year_week(this)>";
-    for ($j = ($yearNo == get_current_year())? get_current_week() : (($yearNo == 2008 || $yearNo == 2015 || $yearNo == 2020) ? 53 : 52) ; $j > 0; $j--){
+    for ($j = ($yearNo == get_current_year())? get_current_week() : weeks_in_year($yearNo) ; $j > 0; $j--){
         if ($j == $weekNo){
             echo "<option selected='selected'  value='?week=$j&year=$yearNo'>Week $j</option>";
         } else {
@@ -98,7 +103,7 @@ END;
         } else {
             echo "<td class='l'>".$place."</td>";
         }
-        echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".$personInfo['displayName']." (".$personInfo['username'].")</b></a></td>";
+        echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".public_name_with_username($personInfo)."</b></a></td>";
         echo "<td class='r'>".$weeklyResults->get_attempted_events($userId)."</td>";
         echo "<td class='r'><b>$score</b></td>";
         echo "</tr>";
@@ -132,7 +137,7 @@ END;
         } else {
             echo "<td class='l'>".$place."</td>";
         }
-        echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".$personInfo['displayName']." (".$personInfo['username'].")</b></a></td>";
+        echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".public_name_with_username($personInfo)."</b></a></td>";
         echo "<td class='r'>".$weeklyResults->get_attempted_events($userId)."</td>";
         echo "<td class='r'><b>".round_score($score)."</b></td>";
         echo "</tr>";
@@ -166,7 +171,7 @@ END;
         } else {
             echo "<td class='l'>".$place."</td>";
         }
-        echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".$personInfo['displayName']." (".$personInfo['username'].")</b></a></td>";
+        echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".public_name_with_username($personInfo)."</b></a></td>";
         echo "<td class='r'>".$weeklyResults->get_attempted_events_wca($userId)."</td>";
         echo "<td class='r'><b>".round_score($score)."</b></td>";
         echo "</tr>";
@@ -189,7 +194,7 @@ END;
         <div>
             <div class='weekly-ranking' id='event$eventId'>
                 <div class='xLargeText'><br>$eventName</div>
-                <button onclick="displayScramble($eventId, '$eventName');">Scrambles</button>
+                <button type="button" class="button" onclick="displayScramble($eventId, '$eventName');">Scrambles</button>
                 <br><br>
                 <table class='table-striped table-dynamic'>
                     <thead>
@@ -212,16 +217,19 @@ END;
                 } else {
                     echo "<td class='l'>".$place."</td>";
                 }
-                echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".$personInfo['displayName']." (".$personInfo['username'].")</b></a></td>";
+                echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".public_name_with_username($personInfo)."</b></a></td>";
                 echo "<td class='r'><b>".$weeklyResults->get_user_result($eventId, $userId)."</b></td>";
                 echo "<td class='c'>".$weeklyResults->get_user_solve_details($eventId, $userId)."</td>";
                 $comment = $weeklyResults->get_user_comment($eventId, $userId);
                 if (is_fewest_moves($eventId) && $eventId != 32) {
                     // Need to handle multiple solves here
                     $solveId = 1;
-                    $fmcResults = $mysqli->query("SELECT solution, comment FROM weeklyFmcSolves WHERE yearId = '$yearNo' AND weekId = '$weekNo' AND userId = '$userId' AND eventId = '$eventId' AND solveId = '$solveId'")->fetch_array();
-                    $solutionExplanation = $fmcResults['comment'];
-                    if ($solutionExplanation != $comment) {
+                    $fmcQuery = $mysqli->query("SELECT solution, comment FROM weeklyFmcSolves WHERE yearId = '$yearNo' AND weekId = '$weekNo' AND userId = '$userId' AND eventId = '$eventId' AND solveId = '$solveId'");
+                    $fmcResults = ($fmcQuery) ? $fmcQuery->fetch_array() : null;
+                    if (isset($fmcResults)) {
+                        $solutionExplanation = $fmcResults['comment'];
+                    }
+                    if (isset($solutionExplanation) && $solutionExplanation != $comment) {
                         // If these match, it means the comment was copied to the solution temporarily - this code can go away when the move to mean of 3 is finished.
                         echo "<td class='l'>".$comment."</td>";
                     } else {
@@ -235,10 +243,13 @@ END;
         }
         echo "</table>";
 
-        if (is_fewest_moves($eventId) && $eventId != 32 && isset($scrambles)) {
+        if (is_fewest_moves($eventId) && $eventId != 32 && isset($scrambles[$eventId])) {
             // Fewest moves; show scramble that was solved so solutions will make sense
             $explodeScrambles = explode("\n", $scrambles[$eventId]);
             for ($solveId = 1; $solveId <= $solveCount; ++$solveId) {
+                if (!isset($explodeScrambles[$solveId - 1])) {
+                    continue;
+                }
                 $scrambleText = "Scramble ".$explodeScrambles[$solveId - 1];
                 print <<<END
                 <div class='xLargeText'><br><br>$scrambleText<br></div>
@@ -270,6 +281,7 @@ END;
                     $rank = 0;
                     $count = 0;
                     $prev = 0;
+                    if ($fmcResults) {
                     while ($row = $fmcResults->fetch_assoc()) {
                         $userId = $row['userId'];
                         $moves = $row['moves'];
@@ -285,18 +297,23 @@ END;
                             continue; // Skip DNS results - no point in displaying them
                         }
                         $personInfo = get_person_info($userId);
+                        $score = 0;
                         if ($eventId == 36) {
-                            $score = get_speed_FMC_result($moves, $time);
-                            if ($score == 9999 && $row['solution'] != "") {
+                            if ($moves === "DNF") {
                                 $score = "DNF";
-                            } else if ($score == 9999) {
-                                continue; // Skip DNS results - no point in displaying them
+                            } else {
+                                $score = get_speed_FMC_result($moves, $time);
+                                if ($score == 9999 && $row['solution'] != "") {
+                                    $score = "DNF";
+                                } else if ($score == 9999) {
+                                    continue; // Skip DNS results - no point in displaying them
+                                }
                             }
                         }
                         $time = pretty_number($time);
                         echo "<tr>";
                         echo "<td class='l'>".$rank."</td>";
-                        echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".$personInfo['displayName']." (".$personInfo['username'].")</b></a></td>";
+                        echo "<td class='userLink'><a href='showPersonalRecords.php?showRecords=$userId'><b>".public_name_with_username($personInfo)."</b></a></td>";
                         echo "<td class='r'><b>".$moves."</b></td>";
                         if ($eventId == 36) {
                             echo "<td class='r'><b>".$time."</b></td>";
@@ -307,6 +324,7 @@ END;
                         echo "<td class='c'>".$row['solution']."</td>";
                         echo "<td class='l'>".$solutionExplanation."</td>";
                         echo "</tr>";
+                    }
                     }
                 }
                 echo "</table>";
@@ -325,20 +343,18 @@ END;
 ?>
 
 <script>
-    document.getElementById('showEvent').selectedIndex = <?php print $selectIndex ?>;
-    hideShow(document.getElementById('showEvent'));
-<?php
-    if (isset($scrambles)) {
-        echo "scrambles = $exportedScrambles;";
-    }
-?>
+    var scrambles = <?php echo isset($scrambles) ? $exportedScrambles : '{}'; ?>;
 
     function hideShow(selector){
-        for (x=0; x<selector.length; x++)
+        var selectedIndex = selector.selectedIndex;
+        if (selectedIndex === 0) {
+            selectedIndex = 1; // "Pick event..." keeps Overall score visible
+        }
+        for (var x = 0; x < selector.length; x++)
         {
             var division = document.getElementById(selector.options[x].value);
             if (division)
-                division.style.display = (x == selector.selectedIndex ? "inline" : "none");
+                division.style.display = (x == selectedIndex ? "inline" : "none");
         }
     }
 
@@ -362,6 +378,9 @@ END;
     {
         alert(eventName+" week <?php print $yearNo?>-<?php print str_pad($weekNo, 2, '0', STR_PAD_LEFT)?>:\n\n"+scrambles[eventId]);
     }
+
+    document.getElementById('showEvent').selectedIndex = <?php echo (int) $selectIndex; ?>;
+    hideShow(document.getElementById('showEvent'));
 </script>
 </body>
 </html>

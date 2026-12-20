@@ -82,19 +82,19 @@ EOD;
     print <<<EOD
         <div class='form-group'>
             <label><br>
-                <input class='unchosen-button' name='mixed' value='Mixed' type='submit'>
+                <input class='button unchosen-button' name='mixed' value='Mixed' type='submit'>
             </label>
             <label><br>
-                <input class='unchosen-button' name='slim' value='Slim' type='submit'>
+                <input class='button unchosen-button' name='slim' value='Slim' type='submit'>
             </label>
             <label><br>
-                <input class='unchosen-button' name='separate' value='Separate' type='submit'>
+                <input class='button unchosen-button' name='separate' value='Separate' type='submit'>
             </label>
             <label><br>
-                <input class='chosen-button' name='history' value='History' type='submit'>
+                <input class='button button--primary chosen-button' name='history' value='History' type='submit'>
             </label>
             <label><br>
-                <input class='unchosen-button' name='mixedHistory' value='Mixed History' type='submit'>
+                <input class='button unchosen-button' name='mixedHistory' value='Mixed History' type='submit'>
             </label>
         </div>
     </form>

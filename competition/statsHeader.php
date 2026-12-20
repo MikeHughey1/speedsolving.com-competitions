@@ -7,7 +7,7 @@
 <html>
 <head>
     <title><?php print $title ?></title>
-    <link rel='stylesheet' href='../competition_common/style.css?version=1.2' type='text/css' />
+    <link rel='stylesheet' href='../competition_common/style.css?version=1.9.0' type='text/css' />
     <link rel="stylesheet" href="../competition_common/cubing-icons.css?version=2">
     <link rel="stylesheet" href="https://use.fontawesome.com/releases/v5.7.2/css/all.css">
     <meta name='viewport' content='width=device-width, initial-scale=1'>

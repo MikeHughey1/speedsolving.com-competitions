@@ -1,6 +1,8 @@
 <?php
     require_once 'newconnect.php';
     require_once 'head.php';
+    require_once '../competition_common/internalStyle.php';
+    require_once '../competition_common/internalCubing-icons.php';
     require_once '../competition_common/events.php';
 
     if (!isset($title)) {

@@ -1,8 +1,10 @@
 <?php
     require_once 'newconnect.php';
     require_once 'head.php';
+    require_once '../competition_common/internalStyle.php';
+    require_once '../competition_common/internalCubing-icons.php';
     
-    if (!$currentUserId) {
+    if (!isset($currentUserId)) {
             echo <<<END
             <h2 class="centerText">Weekly Competition Persons<br><br>
                 If you would like to see the list of competitors in our Weekly Competition, please Log in first.<br>

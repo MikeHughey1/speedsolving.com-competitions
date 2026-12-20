@@ -1,4 +1,4 @@
-<?php require_once 'newconnect.php'; ?>
+<?php mysqli_report(MYSQLI_REPORT_OFF); require_once 'newconnect.php'; ?>
 <!DOCTYPE html>
 <html>
 <head>
