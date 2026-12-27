@@ -378,6 +378,80 @@
         return number_format($score, 2, '.', '');
     }
 
+    // Drop text the current competition database cannot store.
+    // 4-byte UTF-8 characters, including emoji, abort the result/average update
+    // and leave a submitted result looking like DNS in first place.
+    // Valid 2-byte and 3-byte UTF-8 is kept, because those comments already save.
+    function sanitize_db_text($text)
+    {
+        $text = (string) $text;
+        $length = strlen($text);
+        $out = '';
+        for ($i = 0; $i < $length; ) {
+            $byte = ord($text[$i]);
+            if ($byte === 0) {
+                ++$i;
+                continue;
+            }
+            if ($byte < 0x80) {
+                $out .= $text[$i];
+                ++$i;
+                continue;
+            }
+
+            $needed = 0;
+            if (($byte & 0xE0) === 0xC0) {
+                $needed = 1;
+            } elseif (($byte & 0xF0) === 0xE0) {
+                $needed = 2;
+            } elseif (($byte & 0xF8) === 0xF0) {
+                $skip = 1;
+                while ($skip <= 3 && ($i + $skip) < $length && (ord($text[$i + $skip]) & 0xC0) === 0x80) {
+                    ++$skip;
+                }
+                $i += $skip;
+                continue;
+            } else {
+                ++$i;
+                continue;
+            }
+
+            if (($i + $needed) >= $length) {
+                break;
+            }
+
+            $valid = true;
+            for ($j = 1; $j <= $needed; ++$j) {
+                if ((ord($text[$i + $j]) & 0xC0) !== 0x80) {
+                    $valid = false;
+                    break;
+                }
+            }
+            if (!$valid) {
+                ++$i;
+                continue;
+            }
+
+            if ($needed === 1) {
+                $code = (($byte & 0x1F) << 6) | (ord($text[$i + 1]) & 0x3F);
+                if ($code < 0x80) {
+                    $i += 2;
+                    continue;
+                }
+            } else {
+                $code = (($byte & 0x0F) << 12) | ((ord($text[$i + 1]) & 0x3F) << 6) | (ord($text[$i + 2]) & 0x3F);
+                if ($code < 0x800 || ($code >= 0xD800 && $code <= 0xDFFF)) {
+                    $i += 3;
+                    continue;
+                }
+            }
+
+            $out .= substr($text, $i, $needed + 1);
+            $i += $needed + 1;
+        }
+        return $out;
+    }
+
     // pretty numbers
     function pretty_number($uglyNumber)
     {

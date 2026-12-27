@@ -318,7 +318,7 @@
         foreach ($events as $eventId => $eventName) {
             $weeklyStuff = "weekly" . $eventId . "Result";
             $solveCount = get_solve_count($eventId, $yearNo);
-            $comment = isset($_POST['weeklyComment'.$eventId]) ? str_ireplace("\n","<br />", $_POST['weeklyComment'.$eventId]) : "";
+            $comment = isset($_POST['weeklyComment'.$eventId]) ? sanitize_db_text(str_ireplace("\n","<br />", $_POST['weeklyComment'.$eventId])) : "";
             $average = 0;
             unset($best);
             $solves = array();
@@ -337,8 +337,8 @@
                     if ($eventId == 13) {
                         $solves[$i] = $_POST[$weeklyStuff.$i];
                     } elseif (is_fewest_moves($eventId) && $eventId != 32) {
-                        $solutions[$i] = $_POST["weekly".$eventId."Solution".$i];
-                        $explanations[$i] = str_ireplace("\n","<br />", $_POST["weekly".$eventId."Explanation".$i]);
+                        $solutions[$i] = sanitize_db_text($_POST["weekly".$eventId."Solution".$i]);
+                        $explanations[$i] = sanitize_db_text(str_ireplace("\n","<br />", $_POST["weekly".$eventId."Explanation".$i]));
                         $times[$i] = 0;
                         if (isset($_POST["weekly".$eventId."Time".$i])) {
                             $times[$i] = ugly_number($_POST["weekly".$eventId."Time".$i]);
@@ -597,7 +597,14 @@
             if (!($eventId == 17 && $result < 10 )) {
                 $statement = $mysqli->prepare("UPDATE weeklyResults SET result = ?, comment = ?, average = ?, best = ?, completed = ? WHERE weekId = ? AND yearId = ? AND userId = ? AND eventId = ?");
                 $statement->bind_param("dsiiiiiii", $result, $comment, $average, $best, $completedSolves, $weekNo, $yearNo, $userId, $eventId);
-                $statement->execute();
+                if (!$statement->execute()) {
+                    // Keep the ranking fields even if the comment still cannot be stored.
+                    $statement->close();
+                    $fallbackComment = '';
+                    $statement = $mysqli->prepare("UPDATE weeklyResults SET result = ?, comment = ?, average = ?, best = ?, completed = ? WHERE weekId = ? AND yearId = ? AND userId = ? AND eventId = ?");
+                    $statement->bind_param("dsiiiiiii", $result, $fallbackComment, $average, $best, $completedSolves, $weekNo, $yearNo, $userId, $eventId);
+                    $statement->execute();
+                }
                 $statement->close();
             }
         }

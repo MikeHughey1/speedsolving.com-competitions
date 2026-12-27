@@ -1265,6 +1265,11 @@ input[type="checkbox"]:checked + label:before {
 .ss-comp input[type="checkbox"] + label:before { border-color: #c8c8c8; border-radius: 3px; }
 /* end XenForo look */
 
+/* 2026-12-24: the fixed table widths above (600/768/992/1170px) are wider than the room inside the forum's block, which cut off
+   the last column (Kinch Score) and put the sideways scrollbar at the foot of the page. The tables now fill the space there is. */
+.ss-comp #canvas { width: auto; }
+.ss-comp #canvas .table-dynamic { width: 100%; }
+
 /* 2026-10-21 community plan F4/F5: welcome paragraph, call-to-action buttons and the one-line hints */
 .ss-comp .ss-comp-welcome { max-width: 640px; margin: 0 auto; padding: 8px 0 12px; text-align: left; }
 .ss-comp .ss-comp-welcome h2 { font-size: 22px; margin: 0 0 10px; text-align: left; }

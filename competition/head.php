@@ -23,7 +23,7 @@ ob_start();
 
 ?>
 
-<link rel="stylesheet" href="<?=sync\XF::webroot();?>/competition_common/style.css?version=1.9.0" type="text/css" />
+<link rel="stylesheet" href="<?=sync\XF::webroot();?>/competition_common/style.css?version=1.9.1" type="text/css" />
 <link rel="stylesheet" href="<?=sync\XF::webroot();?>/competition_common/cubing-icons.css?version=2" />
 
 <!-- Global site tag (gtag.js) - Google Analytics -->
